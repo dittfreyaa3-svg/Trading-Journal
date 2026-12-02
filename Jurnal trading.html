@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050807" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050807'/%3E%3Cpath d='M14 42L26 30L34 38L50 20' stroke='%2334d399' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3Ccircle cx='50' cy='20' r='5' fill='%2334d399'/%3E%3C/svg%3E" />
+  <title>Trading Journal Pro — PWA App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-void: #050807;
+      --line-subtle: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.14);
+    }
+
+    * {
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.16s ease, box-shadow 0.2s ease;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-void);
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        radial-gradient(circle at 85% 8%, rgba(16, 185, 129, 0.11), transparent 36%),
+        radial-gradient(circle at 12% 90%, rgba(56, 189, 248, 0.06), transparent 40%);
+      background-size: 28px 28px, 28px 28px, 100% 100%, 100% 100%;
+      color: #e5e7eb;
+      min-height: 100vh;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .echo-card {
+      background: linear-gradient(180deg, rgba(16, 25, 22, 0.92) 0%, rgba(9, 14, 12, 0.96) 100%);
+      border: 1px solid var(--line-subtle);
+      border-radius: 14px;
+      box-shadow: 0 20px 45px -20px rgba(0, 0, 0, 0.85);
+    }
+
+    .echo-stat-box {
+      background: rgba(6, 10, 8, 0.72);
+      border: 1px solid var(--line-subtle);
+      border-radius: 10px;
+      padding: 0.7rem 0.85rem;
+    }
+
+    .input-modern {
+      background-color: rgba(5, 9, 7, 0.85);
+      border: 1px solid var(--line-strong);
+      color: #f9fafb;
+      border-radius: 9px;
+      padding: 0.52rem 0.72rem;
+      width: 100%;
+      font-size: 0.85rem;
+    }
+
+    .input-modern:focus {
+      outline: none;
+      border-color: #34d399;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.14);
+    }
+
+    .banner-frame {
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--line-subtle);
+      background-color: #060908;
+      box-shadow: 0 20px 45px -20px rgba(0, 0, 0, 0.9);
+    }
+
+    .banner-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 520px;
+      object-fit: contain;
+      margin: 0 auto;
+    }
+
+    .day-tile {
+      min-height: 76px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(11, 17, 15, 0.65);
+      padding: 0.45rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    @media (min-width: 768px) {
+      .day-tile {
+        min-height: 88px;
+        padding: 0.55rem 0.6rem;
+      }
+    }
+
+    .day-tile:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .day-tile.is-win {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.24) 0%, rgba(6, 78, 59, 0.28) 100%);
+      border-color: rgba(52, 211, 153, 0.34);
+    }
+
+    .day-tile.is-loss {
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.24) 0%, rgba(127, 29, 29, 0.26) 100%);
+      border-color: rgba(248, 113, 113, 0.34);
+    }
+
+    .day-tile.is-be {
+      background: rgba(148, 163, 184, 0.12);
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+
+    .day-tile.is-selected {
+      box-shadow: 0 0 0 2px #f8fafc, 0 10px 20px -8px rgba(0, 0, 0, 0.8);
+    }
+
+    .week-summary-tile {
+      min-height: 76px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(7, 11, 9, 0.72);
+      padding: 0.45rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    @media (min-width: 768px) {
+      .week-summary-tile {
+        min-height: 88px;
+        padding: 0.55rem 0.65rem;
+      }
+    }
+
+    .btn-press:active {
+      transform: scale(0.97);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #060908; }
+    ::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 999px; }
+  </style>
+</head>
+<body class="p-3 sm:p-5 md:p-7">
+  <!-- Toast Notifikasi -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 border border-emerald-500/40 text-xs font-semibold text-emerald-300 shadow-2xl">
+    <span id="toastText">Berhasil</span>
+  </div>
+
+  <div class="max-w-6xl mx-auto space-y-5">
+
+    <!-- 1. BANNER BERSIH SENDIRIAN TANPA TEKS MENUTUPI (AUTO-FIT) -->
+    <div class="banner-frame">
+      <img id="topBannerImg" src="./banner-trading.jpg" alt="Trading Banner" />
+    </div>
+
+    <!-- 2. BARIS KONTROL, INSTALL APP & DATA DI BAWAH BANNER -->
+    <div class="echo-card px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" id="installAppBtn" onclick="installPWA()" class="hidden btn-press px-3 py-1.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-zinc-950 text-xs font-extrabold shadow">
+          Instal Aplikasi
+        </button>
+        <label class="btn-press px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 text-xs font-semibold cursor-pointer">
+          Ganti Banner
+          <input type="file" id="bannerFileInput" accept="image/*" class="hidden" onchange="handleBannerUpload(event)" />
+        </label>
+        <button type="button" onclick="resetBannerDefault()" class="btn-press px-2.5 py-1.5 rounded-lg bg-zinc-900/70 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-zinc-800 text-xs font-semibold">
+          Reset Banner
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="exportCSV()" class="btn-press px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold">
+          Export CSV
+        </button>
+        <button type="button" onclick="exportJSON()" class="btn-press px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-700 text-xs font-semibold">
+          Backup JSON
+        </button>
+        <label class="btn-press px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-emerald-300 border border-zinc-700 text-xs font-semibold cursor-pointer">
+          Restore JSON
+          <input type="file" id="importFile" accept=".json" class="hidden" onchange="importJSON(event)" />
+        </label>
+      </div>
+    </div>
+
+    <!-- HERO MONTHLY CALENDAR CARD -->
+    <section class="echo-card p-4 sm:p-6 md:p-7 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 text-[11px] uppercase tracking-widest text-zinc-400 font-semibold mb-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span>MONTHLY • JOURNAL</span>
+            <span class="text-zinc-600">•</span>
+            <span id="cardYearBadge">2026</span>
+          </div>
+
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <button type="button" onclick="changeMonth(-1)" title="Bulan Sebelumnya" class="btn-press w-8 h-8 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-300 text-sm font-bold flex items-center justify-center">
+              &lt;
+            </button>
+            <h1 id="calMonthTitle" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">December</h1>
+            <button type="button" onclick="changeMonth(1)" title="Bulan Berikutnya" class="btn-press w-8 h-8 rounded-lg bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-300 text-sm font-bold flex items-center justify-center">
+              &gt;
+            </button>
+            <button type="button" onclick="goTodayMonth()" class="btn-press ml-1 px-2.5 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-semibold text-zinc-300">
+              Hari Ini
+            </button>
+          </div>
+          <p id="calSubMeta" class="mono text-[11px] tracking-widest uppercase text-zinc-500 mt-1">2026 • MECHANICAL EXECUTION</p>
+        </div>
+
+        <div class="sm:text-right space-y-1.5">
+          <div class="flex sm:justify-end items-center gap-2">
+            <span class="text-[11px] uppercase tracking-widest text-zinc-400 font-semibold">MONTHLY</span>
+            <select id="calMetric" onchange="renderCalendarCard()" class="bg-zinc-950 border border-zinc-700/90 rounded-md px-2 py-0.5 text-[11px] font-semibold text-emerald-300 focus:outline-none">
+              <option value="pnl">P/L ($/USC)</option>
+              <option value="pips">PIPS</option>
+            </select>
+          </div>
+          <p id="calMonthlyBigValue" class="mono text-3xl sm:text-4xl font-extrabold text-emerald-400 tracking-tight">+$0.00</p>
+        </div>
+      </div>
+
+      <!-- 4 Mini Stat Boxes -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="echo-stat-box">
+          <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold">TRADES</p>
+          <p id="calStatTrades" class="mono text-xl sm:text-2xl font-bold text-white mt-1">0</p>
+        </div>
+        <div class="echo-stat-box">
+          <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold">DISIPLIN PLAN</p>
+          <p id="calStatDiscipline" class="mono text-xl sm:text-2xl font-bold text-zinc-100 mt-1">100%</p>
+        </div>
+        <div class="echo-stat-box">
+          <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold">PROFIT FACTOR</p>
+          <p id="calStatPF" class="mono text-xl sm:text-2xl font-bold text-white mt-1">0.00</p>
+        </div>
+        <div class="echo-stat-box">
+          <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold">BEST DAY</p>
+          <div class="flex items-baseline gap-1.5 mt-1 flex-wrap">
+            <span id="calStatBestDayVal" class="mono text-lg sm:text-xl font-bold text-emerald-400">$0.00</span>
+            <span id="calStatBestDayDate" class="mono text-[10px] uppercase text-zinc-500">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Calendar Grid + WEEKLY P/L Column -->
+      <div class="overflow-x-auto pb-1">
+        <div class="min-w-[640px] space-y-2">
+          <div class="grid grid-cols-8 gap-2 px-0.5 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+            <div>MON</div>
+            <div>TUE</div>
+            <div>WED</div>
+            <div>THU</div>
+            <div>FRI</div>
+            <div>SAT</div>
+            <div>SUN</div>
+            <div class="text-right">WEEKLY P/L</div>
+          </div>
+          <div id="calendarRowsContainer" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Selected Day Detail & Quick Add / Delete for Any Day -->
+      <div class="rounded-xl bg-black/45 border border-white/[0.08] p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p id="selectedDayTitle" class="text-xs sm:text-sm font-bold text-white">Rincian Tanggal</p>
+            <p class="text-[11px] text-zinc-500">Bisa tambah entry yang ketinggalan di tanggal ini atau hapus trade yang salah input</p>
+          </div>
+          <button type="button" onclick="openFormForSelectedDate()" class="btn-press text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-zinc-950 shadow">
+            + Tambah Entry di Tanggal Ini
+          </button>
+        </div>
+        <div id="selectedDayTrades" class="text-xs text-zinc-400">Klik salah satu kotak tanggal untuk melihat atau mengedit trade di hari tersebut.</div>
+      </div>
+
+      <!-- Footer inside Card -->
+      <div class="pt-3 border-t border-white/[0.07] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+        <p class="font-medium text-zinc-300">
+          Every plan executed. <span class="text-emerald-400 font-semibold">Every trade logged.</span>
+        </p>
+        <p class="text-[11px] text-zinc-500">
+          Retroactive date entry &amp; instant delete enabled across all dates.
+        </p>
+      </div>
+    </section>
+
+    <!-- SALDO DINAMIS + NYAWA BEBAS + KUNCI RISIKO HARIAN -->
+    <section class="echo-card p-4 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/[0.07] pb-3">
+        <div>
+          <h2 class="text-xs font-bold text-white uppercase tracking-widest">Saldo, Nyawa Bebas &amp; Kunci Risiko Harian</h2>
+          <p class="text-xs text-zinc-400 mt-0.5">Risiko per trade selalu dibulatkan rapi (kelipatan 10) agar nyawa aktual tetap &ge; target nyawa, terkunci selama hari berjalan, dan dihitung ulang saat hari berganti (pasar tutup)</p>
+        </div>
+        <button type="button" onclick="recalcAndLockNow(true)" class="btn-press px-3 py-1.5 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/35 text-xs font-bold shrink-0">
+          Hitung Ulang &amp; Kunci Hari Ini
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="echo-stat-box">
+          <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold">SALDO AWAL ($ / CENT)</label>
+          <input type="number" id="initialBalanceInput" value="1033" step="1" oninput="onBalanceOrLivesInput()" class="input-modern mono !py-1.5 !px-2.5 text-sm font-bold mt-1.5" />
+          <p class="text-[11px] text-zinc-500 mt-1.5">Saldo Berjalan: <span id="runningBalanceText" class="mono font-bold text-emerald-400">1033.00</span></p>
+        </div>
+
+        <div class="echo-stat-box">
+          <label class="block text-[10px] uppercase tracking-widest text-zinc-400 font-semibold">TARGET NYAWA (BEBAS)</label>
+          <input type="number" id="targetLivesInput" value="13" min="1" step="1" oninput="onBalanceOrLivesInput()" class="input-modern mono !py-1.5 !px-2.5 text-sm font-bold mt-1.5" />
+          <p id="actualLivesText" class="text-[11px] text-zinc-400 mt-1.5">Nyawa Aktual: <span class="mono font-bold text-white">14x nyawa</span> (target &ge; 13x)</p>
+        </div>
+
+        <div class="echo-stat-box">
+          <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold">RISIKO TERKUNCI HARI INI</p>
+          <p id="lockedRiskText" class="mono text-2xl font-extrabold text-amber-300 mt-1">70</p>
+          <p id="lockedLotText" class="mono text-xs text-emerald-300 font-semibold mt-1">Lot (100p SL): 0.07</p>
+        </div>
+
+        <div class="echo-stat-box flex flex-col justify-between">
+          <div>
+            <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold">STATUS KUNCI &amp; RESET</p>
+            <p id="lockDateBadge" class="mono text-xs font-bold text-white mt-1.5">Terkunci: -</p>
+          </div>
+          <p id="nextRecalcHint" class="text-[11px] text-zinc-400 mt-1.5">Hitung ulang otomatis saat ganti hari (pasar tutup)</p>
+        </div>
+      </div>
+
+      <div id="roundingInfoBanner" class="rounded-lg bg-zinc-950/85 border border-white/[0.07] px-3.5 py-2.5 text-xs text-zinc-300 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+        <span id="roundingSummaryText">Saldo 1033 &bull; Target 13 nyawa &rarr; Risiko dibulatkan ke <b>70</b>/trade (Lot <b>0.07</b> untuk 100 pips), ketahanan penuh <b>14x nyawa</b>.</span>
+        <button type="button" onclick="applyLockedLotToForm()" class="btn-press text-[11px] font-bold text-emerald-300 hover:text-emerald-200 underline shrink-0 text-left sm:text-right">
+          Pakai Lot Terkunci ke Form
+        </button>
+      </div>
+    </section>
+
+    <!-- Overall Summary Row -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+      <div class="echo-card p-4">
+        <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold">ALL-TIME NET PIPS</p>
+        <p id="allNetPips" class="mono text-2xl font-extrabold text-white mt-1">0.0</p>
+        <p id="allWinRate" class="text-xs text-zinc-400 mt-1">Win Rate: 0% (0W-0L-0BE)</p>
+      </div>
+      <div class="echo-card p-4">
+        <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold">ALL-TIME NET P/L</p>
+        <p id="allNetPnl" class="mono text-2xl font-extrabold text-white mt-1">0.00</p>
+        <p id="allAvgPnl" class="text-xs text-zinc-400 mt-1">Avg: 0.00 / trade (0 trades)</p>
+      </div>
+      <div class="echo-card p-4">
+        <p class="text-[10px] uppercase tracking-widest text-zinc-400 font-semibold">ALL-TIME DISIPLIN</p>
+        <p id="allDiscipline" class="mono text-2xl font-extrabold text-emerald-400 mt-1">100%</p>
+        <p id="allViolations" class="text-xs text-zinc-400 mt-1">0 pelanggaran rules</p>
+      </div>
+    </section>
+
+    <!-- Input Form + Cumulative Chart -->
+    <section id="formSection" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="echo-card p-5 lg:col-span-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-white/[0.07] pb-2.5 gap-2">
+          <h2 id="formTitle" class="text-xs font-bold text-white uppercase tracking-widest">Catat Entry Baru</h2>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="setYesterdayDate()" class="btn-press text-[10px] font-semibold px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700">
+              Kemarin
+            </button>
+            <button type="button" onclick="setTodayDate()" class="btn-press text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30">
+              Hari Ini
+            </button>
+          </div>
+        </div>
+
+        <form id="tradeForm" class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Tanggal Trade (Bisa Hari Lalu)</label>
+              <input type="date" id="date" required onchange="onFormDateChange()" class="input-modern mono" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Pair / Instrumen</label>
+              <select id="pair" class="input-modern">
+                <option value="XAU/USD">XAU/USD</option>
+                <option value="USTEC / NAS100">USTEC / NAS100</option>
+                <option value="EUR/USD">EUR/USD</option>
+                <option value="GBP/USD">GBP/USD</option>
+                <option value="OTHER">Lainnya</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Sesi</label>
+              <select id="session" class="input-modern">
+                <option value="London">London</option>
+                <option value="New York">New York</option>
+                <option value="Asia">Asia</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Order</label>
+              <select id="orderType" class="input-modern">
+                <option value="Buy Stop">Buy Stop</option>
+                <option value="Sell Stop">Sell Stop</option>
+                <option value="Buy Limit">Buy Limit</option>
+                <option value="Sell Limit">Sell Limit</option>
+                <option value="Market Buy">Market Buy</option>
+                <option value="Market Sell">Market Sell</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Lot Size</label>
+              <input type="number" id="lot" step="0.01" value="0.07" required class="input-modern mono" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Setup</label>
+              <input type="text" id="setup" value="EMA 25/100 + Grid 100p" class="input-modern" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Hasil Pips (+/-)</label>
+              <input type="number" id="pips" step="0.1" placeholder="100 / -100" required class="input-modern mono" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">PnL ($ / USC)</label>
+              <input type="number" id="pnl" step="0.01" placeholder="70 / -70" required class="input-modern mono" />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between bg-black/45 px-3 py-2.5 rounded-lg border border-white/[0.07]">
+            <label for="followedPlan" class="text-xs text-zinc-300 cursor-pointer select-none">
+              Sesuai Trading Plan? (No FOMO / No Overtrade)
+            </label>
+            <input type="checkbox" id="followedPlan" checked class="w-4 h-4 accent-emerald-400 cursor-pointer" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Catatan Psikologi &amp; Evaluasi</label>
+            <textarea id="notes" rows="2" class="input-modern" placeholder="Catatan eksekusi, level psikologis, atau emosi..."></textarea>
+          </div>
+
+          <button type="submit" id="submitBtn" class="btn-press w-full py-2.5 bg-emerald-400 hover:bg-emerald-300 text-zinc-950 font-extrabold text-sm rounded-lg shadow-lg shadow-emerald-500/15">
+            + Simpan ke Jurnal
+          </button>
+        </form>
+      </div>
+
+      <div class="echo-card p-5 lg:col-span-7 flex flex-col justify-between">
+        <div class="flex items-center justify-between border-b border-white/[0.07] pb-3 mb-3">
+          <div>
+            <h2 class="text-xs font-bold text-white uppercase tracking-widest">Kurva Akumulasi</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Otomatis terurut kronologis meski input tanggal lalu</p>
+          </div>
+          <select id="chartMode" onchange="renderChart()" class="input-modern !w-auto !py-1.5 !px-3 text-xs font-semibold">
+            <option value="pnl">Kumulatif P/L</option>
+            <option value="pips">Kumulatif Pips</option>
+          </select>
+        </div>
+        <div class="relative h-72 sm:h-80 w-full">
+          <canvas id="equityChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- History Table -->
+    <section class="echo-card p-4 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/[0.07] pb-3.5">
+        <div>
+          <h2 class="text-xs font-bold text-white uppercase tracking-widest">Riwayat Eksekusi (Semua Tanggal)</h2>
+          <p class="text-xs text-zinc-400 mt-0.5">Klik Hapus di baris mana pun untuk menghapus entry salah input</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <select id="filterPair" onchange="renderTable()" class="input-modern !w-auto !py-1.5 !px-3 text-xs font-semibold">
+            <option value="ALL">Semua Pair</option>
+            <option value="XAU/USD">XAU/USD</option>
+            <option value="USTEC / NAS100">USTEC / NAS100</option>
+            <option value="EUR/USD">EUR/USD</option>
+            <option value="GBP/USD">GBP/USD</option>
+            <option value="OTHER">Lainnya</option>
+          </select>
+          <select id="filterPlan" onchange="renderTable()" class="input-modern !w-auto !py-1.5 !px-3 text-xs font-semibold">
+            <option value="ALL">Semua Status Plan</option>
+            <option value="YES">Disiplin Plan</option>
+            <option value="NO">Melanggar Plan</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="text-[10px] uppercase tracking-wider text-zinc-400 border-b border-white/[0.08]">
+              <th class="py-2.5 px-3">Tanggal</th>
+              <th class="py-2.5 px-3">Pair</th>
+              <th class="py-2.5 px-3">Sesi</th>
+              <th class="py-2.5 px-3">Order</th>
+              <th class="py-2.5 px-3">Setup</th>
+              <th class="py-2.5 px-3">Lot</th>
+              <th class="py-2.5 px-3">Pips</th>
+              <th class="py-2.5 px-3">PnL</th>
+              <th class="py-2.5 px-3">Plan</th>
+              <th class="py-2.5 px-3">Catatan</th>
+              <th class="py-2.5 px-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tradeTableBody" class="text-xs divide-y divide-white/[0.05]"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ditzy_trading_journal_v1';
+    const MONEY_MGMT_KEY = 'ditzy_money_mgmt_v1';
+    const BANNER_KEY = 'ditzy_top_banner_img_v1';
+
+    let deferredPrompt = null;
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const installBtn = document.getElementById('installAppBtn');
+      if (installBtn) installBtn.classList.remove('hidden');
+    });
+
+    function installPWA() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(() => {
+        deferredPrompt = null;
+        const installBtn = document.getElementById('installAppBtn');
+        if (installBtn) installBtn.classList.add('hidden');
+      });
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    let trades = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    let mmState = JSON.parse(localStorage.getItem(MONEY_MGMT_KEY)) || {
+      initialBalance: 1033,
+      targetLives: 13,
+      lockedDate: null,
+      lockedRisk: null,
+      lockedLot: null,
+      lockedBalanceRef: null,
+      lockedTargetLivesRef: null
+    };
+
+    let chartInstance = null;
+    let toastTimer = null;
+
+    const now = new Date();
+    let calYear = now.getFullYear();
+    let calMonth = now.getMonth();
+    let selectedDateStr = formatDateISO(now);
+
+    function formatDateISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const txt = document.getElementById('toastText');
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      box.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+        box.classList.remove('flex');
+      }, 2500);
+    }
+
+    function applyBannerImage(srcUrl) {
+      const imgEl = document.getElementById('topBannerImg');
+      imgEl.src = srcUrl;
+    }
+
+    function initBanner() {
+      const savedBanner = localStorage.getItem(BANNER_KEY);
+      if (savedBanner) {
+        applyBannerImage(savedBanner);
+      } else {
+        applyBannerImage('./banner-trading.jpg');
+      }
+    }
+
+    function handleBannerUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const dataUrl = e.target.result;
+        try {
+          localStorage.setItem(BANNER_KEY, dataUrl);
+          applyBannerImage(dataUrl);
+          showToast('Banner otomatis disesuaikan & disimpan');
+        } catch (err) {
+          applyBannerImage(dataUrl);
+          showToast('Banner otomatis disesuaikan untuk sesi ini');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetBannerDefault() {
+      localStorage.removeItem(BANNER_KEY);
+      applyBannerImage('./banner-trading.jpg');
+      showToast('Banner dikembalikan ke default');
+    }
+
+    function saveTrades() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trades));
+    }
+
+    function saveMoneyMgmt() {
+      localStorage.setItem(MONEY_MGMT_KEY, JSON.stringify(mmState));
+    }
+
+    function getSortedTrades() {
+      return [...trades].sort((a, b) => {
+        if (a.date !== b.date) return a.date.localeCompare(b.date);
+        return (a.id || 0) - (b.id || 0);
+      });
+    }
+
+    function getRunningBalance() {
+      const initBal = parseFloat(mmState.initialBalance) || 0;
+      const netPnl = trades.reduce((s, t) => s + Number(t.pnl || 0), 0);
+      return Number((initBal + netPnl).toFixed(2));
+    }
+
+    function computeSafeRiskAndLot(balance, targetLives) {
+      const bal = Math.max(0, Number(balance) || 0);
+      const lives = Math.max(1, Math.floor(Number(targetLives) || 1));
+
+      if (bal <= 0) {
+        return { risk: 0, lot: 0.01, fullLives: 0 };
+      }
+
+      const rawPerLife = bal / lives;
+      let finalRisk;
+
+      if (bal >= lives * 10) {
+        finalRisk = Math.floor(rawPerLife / 10) * 10;
+        while (finalRisk > 10 && Math.floor(bal / finalRisk) < lives) {
+          finalRisk -= 10;
+        }
+      } else {
+        finalRisk = Math.max(1, Math.floor(rawPerLife));
+        while (finalRisk > 1 && Math.floor(bal / finalRisk) < lives) {
+          finalRisk -= 1;
+        }
+      }
+
+      const lot100 = Math.max(0.01, Number((finalRisk / 100).toFixed(2)));
+      const fullLives = finalRisk > 0 ? Math.floor(bal / finalRisk) : 0;
+
+      return { risk: finalRisk, lot: lot100, fullLives };
+    }
+
+    function syncMoneyMgmtEngine(forceLockNow = false) {
+      const todayISO = formatDateISO(new Date());
+      const currentBal = getRunningBalance();
+      const targetLives = Math.max(1, parseInt(mmState.targetLives, 10) || 1);
+
+      const isNewDay = mmState.lockedDate !== todayISO;
+      const neverLocked = mmState.lockedRisk === null || mmState.lockedLot === null;
+
+      if (forceLockNow || isNewDay || neverLocked) {
+        const calc = computeSafeRiskAndLot(currentBal, targetLives);
+        mmState.lockedDate = todayISO;
+        mmState.lockedRisk = calc.risk;
+        mmState.lockedLot = calc.lot;
+        mmState.lockedBalanceRef = currentBal;
+        mmState.lockedTargetLivesRef = targetLives;
+        saveMoneyMgmt();
+      }
+
+      const lockedRisk = Number(mmState.lockedRisk || 0);
+      const lockedLot = Number(mmState.lockedLot || 0.01);
+      const fullLivesAtLock = lockedRisk > 0 ? Math.floor(currentBal / lockedRisk) : 0;
+
+      document.getElementById('initialBalanceInput').value = mmState.initialBalance;
+      document.getElementById('targetLivesInput').value = targetLives;
+      document.getElementById('runningBalanceText').textContent = currentBal.toFixed(2);
+      document.getElementById('actualLivesText').innerHTML = `Nyawa Aktual: <span class="mono font-bold ${fullLivesAtLock >= targetLives ? 'text-emerald-400' : 'text-amber-300'}">${fullLivesAtLock}x nyawa</span> (target &ge; ${targetLives}x)`;
+      document.getElementById('lockedRiskText').textContent = Math.round(lockedRisk).toString();
+      document.getElementById('lockedLotText').textContent = `Lot (100p SL): ${lockedLot.toFixed(2)}`;
+      document.getElementById('lockDateBadge').textContent = `Terkunci: ${mmState.lockedDate} (Modal ${Math.round(Number(mmState.lockedBalanceRef ?? currentBal))})`;
+
+      document.getElementById('roundingSummaryText').innerHTML =
+        `Saldo <b>${Math.round(currentBal)}</b> &bull; Target <b>${targetLives}x</b> nyawa &rarr; Risiko dibulatkan ke <b>${Math.round(lockedRisk)}</b>/trade (Lot <b>${lockedLot.toFixed(2)}</b> untuk 100 pips), ketahanan penuh <b>${fullLivesAtLock}x nyawa</b>.`;
+    }
+
+    function onBalanceOrLivesInput() {
+      const balVal = parseFloat(document.getElementById('initialBalanceInput').value);
+      const livesVal = parseInt(document.getElementById('targetLivesInput').value, 10);
+
+      mmState.initialBalance = Number.isFinite(balVal) ? balVal : 0;
+      mmState.targetLives = Number.isFinite(livesVal) && livesVal >= 1 ? livesVal : 1;
+
+      const todayISO = formatDateISO(new Date());
+      if (mmState.lockedDate !== todayISO || mmState.lockedRisk === null) {
+        syncMoneyMgmtEngine(true);
+      } else {
+        saveMoneyMgmt();
+        syncMoneyMgmtEngine(false);
+      }
+    }
+
+    function recalcAndLockNow(showMsg = false) {
+      syncMoneyMgmtEngine(true);
+      if (showMsg) {
+        showToast(`Risiko bulat ${Math.round(mmState.lockedRisk)} (Lot ${Number(mmState.lockedLot).toFixed(2)}) dikunci untuk hari ini`);
+      }
+    }
+
+    function applyLockedLotToForm() {
+      const lotVal = Number(mmState.lockedLot || 0.01).toFixed(2);
+      document.getElementById('lot').value = lotVal;
+      showToast(`Lot form diset ke ${lotVal} sesuai kunci hari ini`);
+    }
+
+    function syncFormDateLabel() {
+      const dateVal = document.getElementById('date').value;
+      const todayStr = formatDateISO(new Date());
+      const titleEl = document.getElementById('formTitle');
+      const btnEl = document.getElementById('submitBtn');
+
+      if (!dateVal || dateVal === todayStr) {
+        titleEl.textContent = 'Catat Entry Baru (Hari Ini)';
+        btnEl.textContent = '+ Simpan ke Jurnal';
+      } else {
+        titleEl.textContent = `Tambah Entry Tertinggal (${dateVal})`;
+        btnEl.textContent = `+ Simpan ke Tanggal ${dateVal}`;
+      }
+    }
+
+    function onFormDateChange() {
+      const dateVal = document.getElementById('date').value;
+      if (dateVal) {
+        selectedDateStr = dateVal;
+        const [yy, mm] = dateVal.split('-').map(Number);
+        calYear = yy;
+        calMonth = mm - 1;
+        syncFormDateLabel();
+        renderCalendarCard();
+      }
+    }
+
+    function setTodayDate() {
+      const tStr = formatDateISO(new Date());
+      document.getElementById('date').value = tStr;
+      onFormDateChange();
+    }
+
+    function setYesterdayDate() {
+      const y = new Date();
+      y.setDate(y.getDate() - 1);
+      const yStr = formatDateISO(y);
+      document.getElementById('date').value = yStr;
+      onFormDateChange();
+      document.getElementById('pips').focus();
+    }
+
+    if (mmState.lockedRisk !== null && mmState.lockedRisk >= 10 && mmState.lockedRisk % 10 !== 0) {
+      const fixed = computeSafeRiskAndLot(
+        Number(mmState.lockedBalanceRef ?? getRunningBalance()),
+        Number(mmState.targetLives || 13)
+      );
+      mmState.lockedRisk = fixed.risk;
+      mmState.lockedLot = fixed.lot;
+      saveMoneyMgmt();
+    }
+
+    document.getElementById('date').value = selectedDateStr;
+    if (mmState.lockedLot) {
+      document.getElementById('lot').value = Number(mmState.lockedLot).toFixed(2);
+    }
+    syncFormDateLabel();
+
+    function formatCompactMoney(val, usePips = false) {
+      if (usePips) {
+        const sign = val > 0 ? '+' : (val < 0 ? '-' : '');
+        const abs = Math.abs(val);
+        if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(2)}K pips`;
+        return `${sign}${abs.toFixed(0)} pips`;
+      }
+      const sign = val > 0 ? '+' : (val < 0 ? '-' : '');
+      const abs = Math.abs(val);
+      if (abs >= 10000) return `${sign}$${(abs / 1000).toFixed(2)}K`;
+      return `${sign}$${abs.toFixed(2)}`;
+    }
+
+    function formatTileMetric(val, usePips = false) {
+      if (usePips) {
+        const sign = val > 0 ? '+' : (val < 0 ? '-' : '');
+        const abs = Math.abs(val);
+        if (abs >= 1000) return `${sign}${(abs / 1000).toFixed(1)}K`;
+        return `${sign}${abs % 1 === 0 ? abs.toFixed(0) : abs.toFixed(1)}`;
+      }
+      const sign = val > 0 ? '+' : (val < 0 ? '-' : '');
+      const abs = Math.abs(val);
+      if (abs >= 1000) return `${sign}$${(abs / 1000).toFixed(2)}K`;
+      if (abs % 1 === 0 && abs >= 100) return `${sign}$${abs.toFixed(0)}`;
+      return `${sign}$${abs.toFixed(2)}`;
+    }
+
+    document.getElementById('tradeForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const chosenDate = document.getElementById('date').value;
+      const newTrade = {
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        date: chosenDate,
+        pair: document.getElementById('pair').value,
+        session: document.getElementById('session').value,
+        orderType: document.getElementById('orderType').value,
+        setup: document.getElementById('setup').value.trim() || '-',
+        lot: parseFloat(document.getElementById('lot').value) || 0,
+        pips: parseFloat(document.getElementById('pips').value) || 0,
+        pnl: parseFloat(document.getElementById('pnl').value) || 0,
+        followedPlan: document.getElementById('followedPlan').checked,
+        notes: document.getElementById('notes').value.trim() || '-'
+      };
+
+      trades.push(newTrade);
+      saveTrades();
+
+      if (chosenDate) {
+        selectedDateStr = chosenDate;
+        const [yy, mm] = chosenDate.split('-').map(Number);
+        calYear = yy;
+        calMonth = mm - 1;
+      }
+
+      renderAll();
+      showToast(`Entry tersimpan ke tanggal ${chosenDate} (Kunci risiko hari ini tetap aman)`);
+
+      document.getElementById('pips').value = '';
+      document.getElementById('pnl').value = '';
+      document.getElementById('notes').value = '';
+      document.getElementById('followedPlan').checked = true;
+    });
+
+    function deleteTrade(id) {
+      const numericId = Number(id);
+      const beforeLen = trades.length;
+      trades = trades.filter(t => Number(t.id) !== numericId);
+      if (trades.length !== beforeLen) {
+        saveTrades();
+        renderAll();
+        showToast('Entry trade berhasil dihapus');
+      }
+    }
+
+    function changeMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) {
+        calMonth = 11;
+        calYear -= 1;
+      } else if (calMonth > 11) {
+        calMonth = 0;
+        calYear += 1;
+      }
+      renderCalendarCard();
+    }
+
+    function goTodayMonth() {
+      const t = new Date();
+      calYear = t.getFullYear();
+      calMonth = t.getMonth();
+      selectedDateStr = formatDateISO(t);
+      renderCalendarCard();
+    }
+
+    function selectCalendarDate(dateStr) {
+      selectedDateStr = dateStr;
+      renderCalendarCard();
+    }
+
+    function openFormForSelectedDate() {
+      if (!selectedDateStr) return;
+      document.getElementById('date').value = selectedDateStr;
+      syncFormDateLabel();
+      document.getElementById('formSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => document.getElementById('pips').focus(), 250);
+    }
+
+    function renderCalendarCard() {
+      const usePips = document.getElementById('calMetric').value === 'pips';
+      const monthNames = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      const shortMonths = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+      document.getElementById('calMonthTitle').textContent = monthNames[calMonth];
+      document.getElementById('cardYearBadge').textContent = `${calYear}`;
+      document.getElementById('calSubMeta').textContent = `${calYear} • MECHANICAL EXECUTION`;
+
+      const byDate = {};
+      getSortedTrades().forEach(t => {
+        if (!byDate[t.date]) byDate[t.date] = [];
+        byDate[t.date].push(t);
+      });
+
+      const prefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+      const monthTrades = trades.filter(t => t.date && t.date.startsWith(prefix));
+
+      const monthSum = monthTrades.reduce((acc, t) => acc + (usePips ? t.pips : t.pnl), 0);
+      const bigValEl = document.getElementById('calMonthlyBigValue');
+      bigValEl.textContent = formatCompactMoney(monthSum, usePips);
+      bigValEl.className = `mono text-3xl sm:text-4xl font-extrabold tracking-tight ${monthSum >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      const disciplinedCount = monthTrades.filter(t => t.followedPlan).length;
+      const discPct = monthTrades.length > 0 ? `${Math.round((disciplinedCount / monthTrades.length) * 100)}%` : '100%';
+
+      let grossWin = 0;
+      let grossLoss = 0;
+      monthTrades.forEach(t => {
+        const v = usePips ? t.pips : t.pnl;
+        if (v > 0) grossWin += v;
+        else if (v < 0) grossLoss += Math.abs(v);
+      });
+      const pfText = grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : (grossWin > 0 ? '∞' : '0.00');
+
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      let bestDayVal = null;
+      let bestDayLabel = '-';
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${prefix}-${String(d).padStart(2, '0')}`;
+        const list = byDate[key] || [];
+        if (list.length > 0) {
+          const dayVal = list.reduce((acc, item) => acc + (usePips ? item.pips : item.pnl), 0);
+          if (bestDayVal === null || dayVal > bestDayVal) {
+            bestDayVal = dayVal;
+            bestDayLabel = `${shortMonths[calMonth]} ${d}`;
+          }
+        }
+      }
+
+      document.getElementById('calStatTrades').textContent = `${monthTrades.length}`;
+      document.getElementById('calStatDiscipline').textContent = discPct;
+      document.getElementById('calStatPF').textContent = pfText;
+
+      const bestValEl = document.getElementById('calStatBestDayVal');
+      if (bestDayVal !== null) {
+        bestValEl.textContent = formatTileMetric(bestDayVal, usePips);
+        bestValEl.className = `mono text-lg sm:text-xl font-bold ${bestDayVal >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        document.getElementById('calStatBestDayDate').textContent = bestDayLabel;
+      } else {
+        bestValEl.textContent = usePips ? '0' : '$0.00';
+        bestValEl.className = 'mono text-lg sm:text-xl font-bold text-zinc-400';
+        document.getElementById('calStatBestDayDate').textContent = '-';
+      }
+
+      const firstDayRaw = new Date(calYear, calMonth, 1).getDay();
+      const startOffset = firstDayRaw === 0 ? 6 : firstDayRaw - 1;
+
+      const slots = [];
+      for (let i = 0; i < startOffset; i++) slots.push(null);
+      for (let d = 1; d <= daysInMonth; d++) slots.push(d);
+      while (slots.length % 7 !== 0) slots.push(null);
+
+      let rowsHTML = '';
+      for (let r = 0; r < slots.length; r += 7) {
+        const weekSlice = slots.slice(r, r + 7);
+        let weekSum = 0;
+        let weekWins = 0;
+        let weekLosses = 0;
+        let weekHasActivity = false;
+
+        let dayCellsHTML = '';
+        weekSlice.forEach(dayNum => {
+          if (!dayNum) {
+            dayCellsHTML += `<div class="rounded-lg bg-black/20 border border-transparent min-h-[76px] md:min-h-[88px]"></div>`;
+            return;
+          }
+
+          const dateStr = `${prefix}-${String(dayNum).padStart(2, '0')}`;
+          const list = byDate[dateStr] || [];
+          const hasTrades = list.length > 0;
+          const dayVal = list.reduce((acc, item) => acc + (usePips ? item.pips : item.pnl), 0);
+
+          if (hasTrades) {
+            weekHasActivity = true;
+            weekSum += dayVal;
+            if (dayVal > 0) weekWins++;
+            else if (dayVal < 0) weekLosses++;
+          }
+
+          let tileClass = '';
+          let metricColor = 'text-zinc-600';
+          if (hasTrades) {
+            if (dayVal > 0) {
+              tileClass = 'is-win';
+              metricColor = 'text-emerald-300';
+            } else if (dayVal < 0) {
+              tileClass = 'is-loss';
+              metricColor = 'text-rose-300';
+            } else {
+              tileClass = 'is-be';
+              metricColor = 'text-zinc-300';
+            }
+          }
+
+          const isSelected = dateStr === selectedDateStr ? 'is-selected' : '';
+          const metricStr = hasTrades ? formatTileMetric(dayVal, usePips) : '';
+          const countStr = hasTrades ? `${list.length} ${list.length === 1 ? 'trade' : 'trades'}` : '';
+
+          dayCellsHTML += `
+            <div onclick="selectCalendarDate('${dateStr}')" class="day-tile ${tileClass} ${isSelected}">
+              <span class="mono text-[11px] font-bold ${hasTrades ? 'text-white' : 'text-zinc-500'}">${dayNum}</span>
+              <div class="my-0.5">
+                <p class="mono text-xs sm:text-sm font-extrabold ${metricColor} leading-tight">${metricStr}</p>
+              </div>
+              <span class="text-[10px] ${hasTrades ? 'text-zinc-300/80' : 'text-transparent'}">${countStr || '.'}</span>
+            </div>
+          `;
+        });
+
+        const weekValStr = weekHasActivity
+          ? formatTileMetric(weekSum, usePips)
+          : (usePips ? '0' : '$0.00');
+        const weekColor = !weekHasActivity
+          ? 'text-zinc-500'
+          : (weekSum > 0 ? 'text-emerald-400' : (weekSum < 0 ? 'text-rose-400' : 'text-zinc-300'));
+        const wlStr = `${weekWins}W / ${weekLosses}L`;
+
+        rowsHTML += `
+          <div class="grid grid-cols-8 gap-2 items-stretch">
+            ${dayCellsHTML}
+            <div class="week-summary-tile">
+              <span class="mono text-xs sm:text-sm font-extrabold ${weekColor}">${weekValStr}</span>
+              <span class="mono text-[10px] text-zinc-500 mt-1">${wlStr}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById('calendarRowsContainer').innerHTML = rowsHTML;
+      renderSelectedDayPanel(byDate[selectedDateStr] || []);
+    }
+
+    function renderSelectedDayPanel(dayTrades) {
+      const titleEl = document.getElementById('selectedDayTitle');
+      const container = document.getElementById('selectedDayTrades');
+
+      titleEl.textContent = `Rincian Tanggal: ${selectedDateStr} (${dayTrades.length} trade)`;
+
+      if (dayTrades.length === 0) {
+        container.innerHTML = `<p class="text-xs text-zinc-500">Belum ada trade di tanggal ${selectedDateStr}. Klik tombol hijau di atas untuk menambahkan entry yang ketinggalan.</p>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">` + dayTrades.map(t => `
+        <div class="p-3 rounded-lg bg-zinc-950/90 border border-white/[0.08] flex items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-bold text-white text-xs">${t.pair}</span>
+              <span class="mono text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">${t.orderType}</span>
+              <span class="text-[11px] text-zinc-400">${t.session} • ${Number(t.lot).toFixed(2)} lot</span>
+            </div>
+            <p class="text-[11px] text-zinc-400">Setup: <span class="text-zinc-200">${t.setup}</span></p>
+            <p class="text-[11px] text-zinc-500 italic">"${t.notes}"</p>
+          </div>
+          <div class="text-right shrink-0 mono space-y-0.5">
+            <p class="text-xs font-bold ${t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${t.pnl > 0 ? '+' : ''}${Number(t.pnl).toFixed(2)}</p>
+            <p class="text-[11px] ${t.pips >= 0 ? 'text-emerald-300/80' : 'text-rose-300/80'}">${t.pips > 0 ? '+' : ''}${t.pips} pips</p>
+            <div class="pt-1 flex items-center justify-end gap-1.5">
+              <span class="text-[10px] px-1.5 py-0.5 rounded ${t.followedPlan ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300'}">
+                ${t.followedPlan ? 'Disiplin' : 'Langgar'}
+              </span>
+              <button type="button" onclick="deleteTrade(${t.id})" class="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-500/30 text-[10px] font-bold">
+                Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('') + `</div>`;
+    }
+
+    function updateAllStats() {
+      const total = trades.length;
+      const netPips = trades.reduce((s, t) => s + Number(t.pips || 0), 0);
+      const netPnl = trades.reduce((s, t) => s + Number(t.pnl || 0), 0);
+      const wins = trades.filter(t => Number(t.pips || 0) > 0).length;
+      const losses = trades.filter(t => Number(t.pips || 0) < 0).length;
+      const be = trades.filter(t => Number(t.pips || 0) === 0).length;
+      const winRate = total > 0 ? ((wins / total) * 100).toFixed(1) : 0;
+      const disciplined = trades.filter(t => t.followedPlan).length;
+      const discRate = total > 0 ? Math.round((disciplined / total) * 100) : 100;
+
+      const pipsEl = document.getElementById('allNetPips');
+      pipsEl.textContent = (netPips > 0 ? '+' : '') + netPips.toFixed(1);
+      pipsEl.className = `mono text-2xl font-extrabold mt-1 ${netPips >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      const pnlEl = document.getElementById('allNetPnl');
+      pnlEl.textContent = (netPnl > 0 ? '+' : '') + netPnl.toFixed(2);
+      pnlEl.className = `mono text-2xl font-extrabold mt-1 ${netPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      document.getElementById('allWinRate').textContent = `Win Rate: ${winRate}% (${wins}W-${losses}L-${be}BE)`;
+      document.getElementById('allAvgPnl').textContent = `Avg: ${total > 0 ? (netPnl / total).toFixed(2) : '0.00'} / trade (${total} trades)`;
+      document.getElementById('allDiscipline').textContent = `${discRate}%`;
+      document.getElementById('allViolations').textContent = `${total - disciplined} pelanggaran rules`;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('tradeTableBody');
+      const filterPair = document.getElementById('filterPair').value;
+      const filterPlan = document.getElementById('filterPlan').value;
+
+      const ordered = [...getSortedTrades()].reverse().filter(t => {
+        if (filterPair !== 'ALL' && t.pair !== filterPair) return false;
+        if (filterPlan === 'YES' && !t.followedPlan) return false;
+        if (filterPlan === 'NO' && t.followedPlan) return false;
+        return true;
+      });
+
+      if (ordered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-7 text-center text-zinc-500">Belum ada data trade yang sesuai filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = ordered.map(t => `
+        <tr class="hover:bg-white/[0.03]">
+          <td class="py-2.5 px-3 whitespace-nowrap mono text-zinc-300">${t.date}</td>
+          <td class="py-2.5 px-3 font-bold text-white whitespace-nowrap">${t.pair}</td>
+          <td class="py-2.5 px-3 text-zinc-400">${t.session}</td>
+          <td class="py-2.5 px-3 whitespace-nowrap">
+            <span class="mono px-2 py-0.5 rounded text-[11px] font-semibold ${t.orderType.includes('Buy') ? 'bg-sky-500/15 text-sky-300' : 'bg-amber-500/15 text-amber-300'}">
+              ${t.orderType}
+            </span>
+          </td>
+          <td class="py-2.5 px-3 text-zinc-300">${t.setup}</td>
+          <td class="py-2.5 px-3 mono text-zinc-300">${Number(t.lot).toFixed(2)}</td>
+          <td class="py-2.5 px-3 mono font-bold ${t.pips >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+            ${t.pips > 0 ? '+' : ''}${t.pips}
+          </td>
+          <td class="py-2.5 px-3 mono font-bold ${t.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+            ${t.pnl > 0 ? '+' : ''}${Number(t.pnl).toFixed(2)}
+          </td>
+          <td class="py-2.5 px-3">
+            ${t.followedPlan
+              ? '<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[11px] font-semibold">Disiplin</span>'
+              : '<span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 text-[11px] font-semibold">Melanggar</span>'}
+          </td>
+          <td class="py-2.5 px-3 text-zinc-400 max-w-xs truncate" title="${t.notes}">${t.notes}</td>
+          <td class="py-2.5 px-3 text-right whitespace-nowrap">
+            <button type="button" onclick="deleteTrade(${t.id})" class="px-2.5 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-[11px] font-bold">
+              Hapus
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('equityChart').getContext('2d');
+      const mode = document.getElementById('chartMode').value;
+      const chronological = getSortedTrades();
+
+      let cumulative = 0;
+      const labels = ['Start'];
+      const dataPoints = [0];
+
+      chronological.forEach((t, idx) => {
+        cumulative += Number(mode === 'pips' ? t.pips : t.pnl);
+        labels.push(`#${idx + 1} (${t.date.slice(5)})`);
+        dataPoints.push(Number(cumulative.toFixed(2)));
+      });
+
+      if (chartInstance) chartInstance.destroy();
+
+      const gradient = ctx.createLinearGradient(0, 0, 0, 280);
+      gradient.addColorStop(0, 'rgba(52, 211, 153, 0.25)');
+      gradient.addColorStop(1, 'rgba(52, 211, 153, 0.0)');
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [{
+            label: mode === 'pips' ? 'Kumulatif Pips' : 'Kumulatif P/L',
+            data: dataPoints,
+            borderColor: '#34d399',
+            backgroundColor: gradient,
+            borderWidth: 2.2,
+            fill: true,
+            tension: 0.3,
+            pointRadius: 3,
+            pointBackgroundColor: '#34d399'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#71717a', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: { ticks: { color: '#71717a', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+          }
+        }
+      });
+    }
+
+    function exportCSV() {
+      if (trades.length === 0) return showToast('Belum ada data untuk di-export.');
+      const headers = ['Tanggal,Pair,Sesi,Order,Setup,Lot,Pips,PnL,Disiplin,Catatan'];
+      const rows = getSortedTrades().map(t =>
+        `"${t.date}","${t.pair}","${t.session}","${t.orderType}","${t.setup}",${t.lot},${t.pips},${t.pnl},"${t.followedPlan ? 'Ya' : 'Tidak'}","${String(t.notes || '').replace(/"/g, '""')}"`
+      );
+      const blob = new Blob([headers.concat(rows).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `jurnal-trading-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    }
+
+    function exportJSON() {
+      const payload = { trades: getSortedTrades(), moneyMgmt: mmState };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-jurnal-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            trades = imported;
+            saveTrades();
+            renderAll();
+            showToast('Backup JSON berhasil dipulihkan');
+          } else if (imported && Array.isArray(imported.trades)) {
+            trades = imported.trades;
+            if (imported.moneyMgmt) {
+              mmState = { ...mmState, ...imported.moneyMgmt };
+              saveMoneyMgmt();
+            }
+            saveTrades();
+            renderAll();
+            showToast('Backup JSON & pengaturan saldo berhasil dipulihkan');
+          }
+        } catch (err) {
+          showToast('Format file JSON tidak valid');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderAll() {
+      updateAllStats();
+      syncMoneyMgmtEngine(false);
+      renderCalendarCard();
+      renderTable();
+      renderChart();
+    }
+
+    setInterval(() => {
+      const todayISO = formatDateISO(new Date());
+      if (mmState.lockedDate && mmState.lockedDate !== todayISO) {
+        syncMoneyMgmtEngine(true);
+        showToast('Hari berganti: risiko & lot dihitung ulang otomatis');
+      }
+    }, 60000);
+
+    initBanner();
+    renderAll();
+  </script>
+</body>
+</html>
